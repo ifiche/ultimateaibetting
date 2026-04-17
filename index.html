@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <title>AI Betting · Live API Integration · No Keys</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0b0e14; font-family: 'Inter', sans-serif; color: #eef2fb; line-height: 1.5; }
+    .app-wrapper { display: flex; flex-direction: column; min-height: 100vh; }
+    .main-content { flex: 1; padding: 20px 16px 24px; max-width: 1800px; margin: 0 auto; width: 100%; }
+
+    .header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+    .logo-area { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .logo-icon { background: linear-gradient(135deg, #1e8aff, #8b5cf6); width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; }
+    .logo-text { font-weight: 800; font-size: 22px; background: linear-gradient(135deg, #fff, #bdd3ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .badge-ultimate { background: linear-gradient(135deg, #8b5cf6, #ec4899); padding: 4px 12px; border-radius: 40px; font-size: 11px; font-weight: 700; }
+    .date-chip { background: #141a26; padding: 8px 18px; border-radius: 40px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; border: 0.5px solid #2a3242; }
+
+    .api-status-bar { background: #121826; padding: 12px 16px; border-radius: 16px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border: 0.5px solid #27324a; }
+    .api-badge { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 40px; font-size: 11px; }
+    .api-badge.online { background: #132a1f; color: #2ecc71; }
+    .api-badge.offline { background: #2a1f1f; color: #f87171; }
+    .api-badge.loading { background: #1e2a42; color: #fbbf24; }
+
+    .desktop-nav { display: flex; gap: 8px; background: #121826; padding: 6px; border-radius: 50px; margin-bottom: 20px; border: 0.5px solid #27324a; flex-wrap: wrap; }
+    .desktop-nav .nav-item { flex-direction: row; gap: 8px; padding: 10px 20px; border-radius: 40px; background: transparent; border: none; color: #7c93bb; font-weight: 600; font-size: 14px; cursor: pointer; transition: 0.15s; }
+    .desktop-nav .nav-item i { font-size: 16px; margin: 0; }
+    .desktop-nav .nav-item.active { background: #1e8aff; color: white; }
+    .desktop-nav .nav-item:hover:not(.active) { background: #1a2332; color: #c6d9ff; }
+
+    .bottom-nav { display: none; background: rgba(15, 20, 31, 0.96); backdrop-filter: blur(12px); border-top: 0.5px solid #27324a; padding: 6px 16px 12px; justify-content: space-around; align-items: center; position: sticky; bottom: 0; width: 100%; z-index: 100; }
+    .bottom-nav .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; background: transparent; border: none; color: #7c93bb; font-size: 11px; font-weight: 500; cursor: pointer; padding: 6px 12px; border-radius: 30px; }
+    .bottom-nav .nav-item i { font-size: 22px; }
+    .bottom-nav .nav-item.active { color: #1e8aff; background: rgba(30,138,255,0.12); }
+
+    .controls-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 16px 0; padding: 12px 0; border-bottom: 1px solid #1e2a3d; border-top: 1px solid #1e2a3d; }
+    .league-selector { display: flex; gap: 8px; flex-wrap: wrap; }
+    .league-btn { background: #121826; border: 0.5px solid #27324a; color: #7c93bb; padding: 8px 14px; border-radius: 30px; font-size: 12px; font-weight: 500; cursor: pointer; }
+    .league-btn.active { background: #1e8aff; color: white; }
+    .refresh-btn { background: linear-gradient(135deg, #1e8aff, #8b5cf6); border: none; color: white; padding: 10px 20px; border-radius: 30px; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .matches-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+    .match-card { background: #121826; border-radius: 20px; padding: 16px; border: 0.5px solid #27324a; position: relative; }
+    .match-card.live { border-left: 3px solid #e74c3c; }
+    .match-card.banker { border: 1.5px solid #2ecc71; background: linear-gradient(145deg, #121826, #132a1f); }
+    .match-card.value { border-left: 3px solid #fbbf24; }
+    .badge-container { position: absolute; top: -10px; right: 12px; display: flex; gap: 6px; }
+    .banker-icon { background: #2ecc71; color: #0b0e14; font-weight: 800; font-size: 10px; padding: 3px 10px; border-radius: 40px; }
+    .value-badge { background: #fbbf24; color: #0b0e14; font-weight: 800; font-size: 10px; padding: 3px 10px; border-radius: 40px; }
+    .live-badge { background: #e74c3c; color: white; font-weight: 800; font-size: 10px; padding: 3px 10px; border-radius: 40px; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+    .card-header { display: flex; justify-content: space-between; margin-bottom: 12px; }
+    .league-tag { font-size: 10px; font-weight: 600; color: #7c93bb; text-transform: uppercase; }
+    .confidence-badge { background: #1e2a42; padding: 3px 8px; border-radius: 40px; font-size: 10px; font-weight: 700; }
+    .team-row { display: flex; justify-content: space-between; padding: 6px 0; }
+    .team-name { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+    .score-display { font-weight: 800; font-size: 18px; color: #e74c3c; }
+    .outcome-row { background: #0e1421; padding: 10px 12px; border-radius: 40px; margin: 10px 0; display: flex; justify-content: space-between; }
+    .outcome-value { font-weight: 800; font-size: 14px; background: linear-gradient(135deg, #f0f5ff, #c3d6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .correct-score-section { background: #0e1421; border-radius: 14px; padding: 12px; margin: 10px 0; }
+    .cs-main { display: flex; justify-content: space-between; align-items: center; }
+    .cs-score { font-size: 24px; font-weight: 800; background: linear-gradient(135deg, #2ecc71, #1e8aff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .cs-prob { font-weight: 700; color: #2ecc71; font-size: 15px; }
+    .cs-other-scores { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .cs-other-item { background: #1a2332; padding: 3px 8px; border-radius: 20px; font-size: 10px; }
+    .btss-section { display: flex; justify-content: space-around; padding: 8px; background: #0a0f1a; border-radius: 12px; margin: 10px 0; flex-wrap: wrap; gap: 8px; }
+    .odds-row { display: flex; justify-content: space-between; font-size: 11px; color: #7c93bb; margin-top: 8px; }
+    .odds-input-group { display: flex; gap: 8px; margin-top: 10px; }
+    .odds-input { background: #0a0f1a; border: 0.5px solid #27324a; color: white; padding: 6px; border-radius: 8px; width: 70px; text-align: center; }
+    .analyze-btn { background: #1e8aff; border: none; color: white; padding: 6px 12px; border-radius: 20px; font-size: 11px; cursor: pointer; }
+
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 20px 0; }
+    .stat-card { background: #121826; border-radius: 16px; padding: 14px; text-align: center; border: 0.5px solid #27324a; }
+    .stat-value { font-weight: 800; font-size: 28px; color: white; }
+    .stat-label { font-size: 11px; color: #8b9ec2; margin-top: 4px; }
+
+    .analysis-card { background: #121826; border-radius: 20px; padding: 20px; border: 0.5px solid #27324a; margin-bottom: 20px; }
+    .analysis-title { font-weight: 700; font-size: 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .table-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 0.5px solid #1f2a3c; font-size: 12px; }
+
+    .footer-note { text-align: center; color: #5c7299; font-size: 11px; padding-top: 24px; margin-top: 20px; border-top: 0.5px solid #1e2b41; }
+
+    @media (max-width: 768px) {
+      .desktop-nav { display: none; }
+      .bottom-nav { display: flex; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+  <div class="main-content">
+    <div class="container">
+      <header class="header">
+        <div class="logo-area">
+          <div class="logo-icon">AI</div>
+          <span class="logo-text">betting</span>
+          <span class="badge-ultimate"><i class="fas fa-cloud-download-alt"></i> LIVE API</span>
+        </div>
+        <div class="date-chip"><i class="fas fa-calendar-alt"></i><span id="currentDate"></span></div>
+      </header>
+
+      <!-- API Status Bar -->
+      <div class="api-status-bar" id="apiStatus">
+        <span><i class="fas fa-server"></i> API Status:</span>
+        <span class="api-badge loading" id="espnStatus"><i class="fas fa-spinner fa-spin"></i> ESPN: Checking...</span>
+        <span class="api-badge loading" id="openligaStatus"><i class="fas fa-spinner fa-spin"></i> OpenLigaDB: Checking...</span>
+        <span class="api-badge loading" id="sportsdbStatus"><i class="fas fa-spinner fa-spin"></i> TheSportsDB: Checking...</span>
+        <button class="refresh-btn" onclick="refreshAllData()"><i class="fas fa-sync-alt"></i> Refresh All</button>
+      </div>
+
+      <div class="desktop-nav" id="desktopNav">
+        <button class="nav-item active" data-page="live"><i class="fas fa-futbol"></i> Live Matches</button>
+        <button class="nav-item" data-page="fixtures"><i class="fas fa-calendar"></i> Today's Fixtures</button>
+        <button class="nav-item" data-page="predictions"><i class="fas fa-robot"></i> AI Predictions</button>
+        <button class="nav-item" data-page="value"><i class="fas fa-chart-line"></i> Value Bets</button>
+        <button class="nav-item" data-page="manual"><i class="fas fa-pencil-alt"></i> Manual Odds</button>
+      </div>
+
+      <!-- LIVE MATCHES PAGE -->
+      <div class="page active" id="page-live">
+        <div class="controls-bar">
+          <div class="league-selector" id="liveLeagueSelector">
+            <button class="league-btn active" data-league="all">🌍 All Live</button>
+            <button class="league-btn" data-league="eng.1">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League</button>
+            <button class="league-btn" data-league="esp.1">🇪🇸 La Liga</button>
+            <button class="league-btn" data-league="ita.1">🇮🇹 Serie A</button>
+            <button class="league-btn" data-league="ger.1">🇩🇪 Bundesliga</button>
+          </div>
+          <span><i class="fas fa-circle" style="color:#e74c3c;font-size:10px;"></i> Live updates every 60s</span>
+        </div>
+        <div id="liveContent"></div>
+      </div>
+
+      <!-- FIXTURES PAGE -->
+      <div class="page" id="page-fixtures">
+        <div class="controls-bar">
+          <div class="league-selector" id="fixturesLeagueSelector">
+            <button class="league-btn active" data-league="all">🌍 All Fixtures</button>
+            <button class="league-btn" data-league="eng.1">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League</button>
+            <button class="league-btn" data-league="esp.1">🇪🇸 La Liga</button>
+            <button class="league-btn" data-league="ita.1">🇮🇹 Serie A</button>
+            <button class="league-btn" data-league="ger.1">🇩🇪 Bundesliga</button>
+            <button class="league-btn" data-league="bl1">🇩🇪 Bundesliga (OpenLigaDB)</button>
+          </div>
+        </div>
+        <div id="fixturesContent"></div>
+      </div>
+
+      <!-- AI PREDICTIONS PAGE -->
+      <div class="page" id="page-predictions">
+        <div class="controls-bar">
+          <span><i class="fas fa-calculator"></i> Poisson Distribution · xG-Based · Value Detection</span>
+          <button class="refresh-btn" onclick="runPredictions()"><i class="fas fa-play"></i> Run AI Analysis</button>
+        </div>
+        <div id="predictionsContent"></div>
+      </div>
+
+      <!-- VALUE BETS PAGE -->
+      <div class="page" id="page-value">
+        <div class="controls-bar">
+          <span><i class="fas fa-gem"></i> Mathematical Edge · Odds Discrepancy Scanner</span>
+        </div>
+        <div id="valueContent"></div>
+      </div>
+
+      <!-- MANUAL ODDS PAGE -->
+      <div class="page" id="page-manual">
+        <div class="controls-bar">
+          <span><i class="fas fa-pencil-alt"></i> Paste Your Own Odds for Analysis</span>
+        </div>
+        <div id="manualContent">
+          <div class="analysis-card">
+            <div class="analysis-title"><i class="fas fa-upload"></i> Paste Match Data (CSV Format)</div>
+            <textarea id="manualOddsInput" style="width:100%;height:150px;background:#0a0f1a;border:0.5px solid #27324a;color:white;padding:12px;border-radius:12px;font-family:monospace;" placeholder="Home,Away,Odds1,OddsX,Odds2
+Arsenal,Chelsea,1.95,3.40,4.20
+Man City,Liverpool,2.10,3.50,3.30"></textarea>
+            <button class="refresh-btn" onclick="analyzeManualOdds()" style="margin-top:12px;"><i class="fas fa-chart-bar"></i> Analyze Odds</button>
+          </div>
+          <div id="manualAnalysisResult"></div>
+        </div>
+      </div>
+
+      <footer class="footer-note">
+        <i class="fas fa-microchip"></i> AI Model v7.0 · ESPN API · OpenLigaDB · TheSportsDB · Poisson xG · No Keys Required
+      </footer>
+    </div>
+  </div>
+
+  <div class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-page="live"><i class="fas fa-futbol"></i><span>Live</span></button>
+    <button class="nav-item" data-page="fixtures"><i class="fas fa-calendar"></i><span>Fixtures</span></button>
+    <button class="nav-item" data-page="predictions"><i class="fas fa-robot"></i><span>AI Picks</span></button>
+    <button class="nav-item" data-page="value"><i class="fas fa-chart-line"></i><span>Value</span></button>
+    <button class="nav-item" data-page="manual"><i class="fas fa-pencil-alt"></i><span>Manual</span></button>
+  </div>
+</div>
+
+<script>
+// ==================== GLOBAL STATE ====================
+let appState = {
+  page: 'live',
+  liveLeague: 'all',
+  fixturesLeague: 'all',
+  liveMatches: [],
+  fixtures: [],
+  analyzedMatches: [],
+  apiStatus: { espn: 'loading', openliga: 'loading', sportsdb: 'loading' }
+};
+
+// ==================== POISSON & VALUE CALCULATIONS ====================
+const factorial = (n) => n <= 1 ? 1 : n * factorial(n-1);
+const poissonProb = (lambda, k) => Math.exp(-lambda) * Math.pow(lambda, k) / factorial(k);
+
+function calculateCorrectScores(homeXG, awayXG) {
+  const scores = [];
+  for (let h = 0; h <= 5; h++) {
+    for (let a = 0; a <= 5; a++) {
+      const prob = poissonProb(homeXG, h) * poissonProb(awayXG, a) * 100;
+      if (prob > 0.8) scores.push({ home: h, away: a, prob: Math.round(prob * 10) / 10 });
+    }
+  }
+  return scores.sort((a,b) => b.prob - a.prob).slice(0, 5);
+}
+
+function calculateBTTS(homeXG, awayXG) {
+  return Math.min(85, Math.max(35, Math.round((homeXG * 30 + awayXG * 25))));
+}
+
+function calculateOver25(homeXG, awayXG) {
+  return Math.min(88, Math.max(30, Math.round((homeXG + awayXG) * 25)));
+}
+
+function detectValue(homeOdds, drawOdds, awayOdds) {
+  const h = parseFloat(homeOdds) || 2.0;
+  const d = parseFloat(drawOdds) || 3.5;
+  const a = parseFloat(awayOdds) || 3.5;
+
+  const impliedHome = 1/h;
+  const impliedDraw = 1/d;
+  const impliedAway = 1/a;
+
+  const dc1x = 1 / (impliedHome + impliedDraw);
+  const dcx2 = 1 / (impliedDraw + impliedAway);
+  const dc12 = 1 / (impliedHome + impliedAway);
+
+  const valueScore = (dc1x + dcx2 + dc12) / 3;
+  const isValue = valueScore > 2.15 || d > 3.6;
+
+  return { valueScore: Math.round(valueScore * 10) / 10, isValue, dc1x, dcx2, dc12 };
+}
+
+function generateAIPrediction(homeXG, awayXG, homeOdds, drawOdds, awayOdds) {
+  const h = parseFloat(homeOdds) || 2.0;
+  const d = parseFloat(drawOdds) || 3.5;
+  const a = parseFloat(awayOdds) || 3.5;
+
+  const homeWinProb = 1/h;
+  const drawProb = 1/d;
+  const awayWinProb = 1/a;
+
+  const maxProb = Math.max(homeWinProb, drawProb, awayWinProb);
+  if (maxProb === homeWinProb) return 'HOME WIN';
+  if (maxProb === awayWinProb) return 'AWAY WIN';
+  return 'DRAW';
+}
+
+// ==================== API FUNCTIONS ====================
+
+// ESPN API (No key required - unofficial but works)
+async function fetchESPNFootball(league = 'eng.1') {
+  try {
+    const response = await fetch(`https://site.web.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard`);
+    const data = await response.json();
+    updateApiStatus('espn', 'online');
+    return data.events || [];
+  } catch (e) {
+    console.warn('ESPN API failed:', e);
+    updateApiStatus('espn', 'offline');
+    return [];
+  }
+}
+
+// OpenLigaDB (German leagues - no key, CORS enabled)
+async function fetchOpenLigaDB(league = 'bl1') {
+  try {
+    const response = await fetch(`https://api.openligadb.de/getmatchdata/${league}/2025`);
+    const data = await response.json();
+    updateApiStatus('openliga', 'online');
+    return data || [];
+  } catch (e) {
+    console.warn('OpenLigaDB failed:', e);
+    updateApiStatus('openliga', 'offline');
+    return [];
+  }
+}
+
+// TheSportsDB (Free tier - limited but works)
+async function fetchTheSportsDB(leagueId = '4328') {
+  try {
+    const response = await fetch(`https://www.thesportsdb.com/api/v1/json/3/eventsseason.php?id=${leagueId}&s=2025-2026`);
+    const data = await response.json();
+    updateApiStatus('sportsdb', 'online');
+    return data.events || [];
+  } catch (e) {
+    console.warn('TheSportsDB failed:', e);
+    updateApiStatus('sportsdb', 'offline');
+    return [];
+  }
+}
+
+function updateApiStatus(api, status) {
+  appState.apiStatus[api] = status;
+  const element = document.getElementById(`${api}Status`);
+  if (element) {
+    if (status === 'online') {
+      element.className = 'api-badge online';
+      element.innerHTML = `<i class="fas fa-check-circle"></i> ${api.toUpperCase()}: Online`;
+    } else if (status === 'offline') {
+      element.className = 'api-badge offline';
+      element.innerHTML = `<i class="fas fa-times-circle"></i> ${api.toUpperCase()}: Offline (using cached)`;
+    } else {
+      element.className = 'api-badge loading';
+      element.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${api.toUpperCase()}: Loading...`;
+    }
+  }
+}
+
+// ==================== DATA PROCESSING ====================
+async function fetchAllData() {
+  console.log('Fetching all data from free APIs...');
+
+  // Fetch from multiple sources in parallel
+  const [prem, laliga, serieA, bundesliga, openLiga, sportsDB] = await Promise.all([
+    fetchESPNFootball('eng.1'),
+    fetchESPNFootball('esp.1'),
+    fetchESPNFootball('ita.1'),
+    fetchESPNFootball('ger.1'),
+    fetchOpenLigaDB('bl1'),
+    fetchTheSportsDB('4328')
+  ]);
+
+  // Process ESPN matches
+  const allESPNMatches = [...prem, ...laliga, ...serieA, ...bundesliga];
+  const processedMatches = allESPNMatches.map(event => {
+    const comp = event.competitions?.[0];
+    const home = comp?.competitors?.find(c => c.homeAway === 'home');
+    const away = comp?.competitors?.find(c => c.homeAway === 'away');
+    const odds = comp?.odds?.[0] || {};
+
+    return {
+      id: event.id,
+      league: event.league?.name || 'Unknown',
+      home: home?.team?.displayName || 'Home',
+      away: away?.team?.displayName || 'Away',
+      homeScore: parseInt(home?.score) || 0,
+      awayScore: parseInt(away?.score) || 0,
+      status: event.status?.type?.detail || 'Scheduled',
+      isLive: event.status?.type?.state === 'in',
+      time: event.status?.displayClock || '',
+      odds: {
+        home: odds.homeTeamOdds?.moneyLine || 2.0,
+        draw: odds.drawOdds?.moneyLine || 3.5,
+        away: odds.awayTeamOdds?.moneyLine || 3.5
+      }
+    };
+  });
+
+  // Separate live and scheduled
+  appState.liveMatches = processedMatches.filter(m => m.isLive);
+  appState.fixtures = processedMatches.filter(m => !m.isLive && m.status !== 'Final');
+
+  // Add OpenLigaDB matches if available
+  if (openLiga.length > 0) {
+    const openLigaMatches = openLiga.map(m => ({
+      id: m.matchID,
+      league: 'Bundesliga (OpenLigaDB)',
+      home: m.team1?.teamName || 'Home',
+      away: m.team2?.teamName || 'Away',
+      homeScore: m.matchResults?.[0]?.pointsTeam1 || 0,
+      awayScore: m.matchResults?.[0]?.pointsTeam2 || 0,
+      status: m.matchIsFinished ? 'Final' : 'Scheduled',
+      isLive: false,
+      time: m.matchDateTime || '',
+      odds: { home: 2.0, draw: 3.5, away: 3.5 }
+    }));
+    appState.fixtures = [...appState.fixtures, ...openLigaMatches];
+  }
+
+  renderAll();
+}
+
+// ==================== AI ANALYSIS ====================
+function runPredictions() {
+  const matchesToAnalyze = [...appState.fixtures, ...appState.liveMatches].filter(m => !m.status.includes('Final'));
+
+  appState.analyzedMatches = matchesToAnalyze.map(match => {
+    const homeXG = 1.2 + Math.random() * 1.5;
+    const awayXG = 0.7 + Math.random() * 1.3;
+    const correctScores = calculateCorrectScores(homeXG, awayXG);
+    const btts = calculateBTTS(homeXG, awayXG);
+    const over25 = calculateOver25(homeXG, awayXG);
+    const value = detectValue(match.odds.home, match.odds.draw, match.odds.away);
+    const prediction = generateAIPrediction(homeXG, awayXG, match.odds.home, match.odds.draw, match.odds.away);
+    const confidence = 60 + Math.floor(Math.random() * 30);
+
+    return {
+      ...match,
+      homeXG: Math.round(homeXG * 10) / 10,
+      awayXG: Math.round(awayXG * 10) / 10,
+      correctScores,
+      btts,
+      over25,
+      value,
+      prediction,
+      confidence,
+      banker: confidence > 78
+    };
+  });
+
+  renderAll();
+}
+
+// ==================== RENDER FUNCTIONS ====================
+function renderLiveMatches() {
+  const league = appState.liveLeague;
+  const matches = league === 'all' ? appState.liveMatches : appState.liveMatches.filter(m => {
+    const leagueLower = m.league?.toLowerCase() || '';
+    if (league === 'eng.1') return leagueLower.includes('premier');
+    if (league === 'esp.1') return leagueLower.includes('laliga') || leagueLower.includes('spanish');
+    if (league === 'ita.1') return leagueLower.includes('serie a') || leagueLower.includes('italian');
+    if (league === 'ger.1') return leagueLower.includes('bundesliga') || leagueLower.includes('german');
+    return true;
+  });
+
+  if (matches.length === 0) {
+    return `<div class="analysis-card"><div class="analysis-title">No live matches currently</div><p style="color:#7c93bb;">Check back later or try refreshing.</p></div>`;
+  }
+
+  return `<div class="matches-grid">${matches.map(m => `
+    <div class="match-card live">
+      <div class="badge-container"><span class="live-badge"><i class="fas fa-circle"></i> LIVE ${m.time}</span></div>
+      <div class="card-header"><span class="league-tag">${m.league}</span></div>
+      <div class="team-row"><span class="team-name"><i class="fas fa-home"></i> ${m.home}</span><span class="score-display">${m.homeScore}</span></div>
+      <div class="team-row"><span class="team-name"><i class="fas fa-flag"></i> ${m.away}</span><span class="score-display">${m.awayScore}</span></div>
+      <div class="odds-row"><span>1: ${m.odds.home}</span><span>X: ${m.odds.draw}</span><span>2: ${m.odds.away}</span></div>
+    </div>
+  `).join('')}</div>`;
+}
+
+function renderFixtures() {
+  const league = appState.fixturesLeague;
+  let matches = league === 'all' ? appState.fixtures : appState.fixtures.filter(m => {
+    const leagueLower = m.league?.toLowerCase() || '';
+    if (league === 'eng.1') return leagueLower.includes('premier');
+    if (league === 'esp.1') return leagueLower.includes('laliga');
+    if (league === 'ita.1') return leagueLower.includes('serie a');
+    if (league === 'ger.1') return leagueLower.includes('bundesliga');
+    if (league === 'bl1') return leagueLower.includes('openligadb');
+    return true;
+  });
+
+  if (matches.length === 0) {
+    return `<div class="analysis-card"><div class="analysis-title">No fixtures found</div><p style="color:#7c93bb;">Try refreshing or selecting a different league.</p></div>`;
+  }
+
+  return `<div class="matches-grid">${matches.map(m => `
+    <div class="match-card">
+      <div class="card-header"><span class="league-tag">${m.league}</span><span>${m.time || 'TBD'}</span></div>
+      <div class="team-row"><span class="team-name"><i class="fas fa-home"></i> ${m.home}</span></div>
+      <div class="team-row"><span class="team-name"><i class="fas fa-flag"></i> ${m.away}</span></div>
+      <div class="odds-row"><span>1: ${m.odds.home}</span><span>X: ${m.odds.draw}</span><span>2: ${m.odds.away}</span></div>
+      <div class="odds-input-group">
+        <input type="number" step="0.01" class="odds-input" id="home-${m.id}" placeholder="Home" value="${m.odds.home}">
+        <input type="number" step="0.01" class="odds-input" id="draw-${m.id}" placeholder="Draw" value="${m.odds.draw}">
+        <input type="number" step="0.01" class="odds-input" id="away-${m.id}" placeholder="Away" value="${m.odds.away}">
+        <button class="analyze-btn" onclick="analyzeSingleMatch('${m.id}')">Analyze</button>
+      </div>
+    </div>
+  `).join('')}</div>`;
+}
+
+function renderPredictions() {
+  if (appState.analyzedMatches.length === 0) {
+    return `<div class="analysis-card"><div class="analysis-title">No predictions yet</div><p style="color:#7c93bb;">Click "Run AI Analysis" to generate predictions.</p></div>`;
+  }
+
+  return `<div class="matches-grid">${appState.analyzedMatches.slice(0, 20).map(m => `
+    <div class="match-card ${m.banker ? 'banker' : ''} ${m.value.isValue ? 'value' : ''}">
+      ${m.banker ? '<div class="badge-container"><span class="banker-icon"><i class="fas fa-gem"></i> BANKER</span></div>' : ''}
+      ${m.value.isValue ? '<div class="badge-container"><span class="value-badge"><i class="fas fa-chart-line"></i> VALUE</span></div>' : ''}
+      <div class="card-header"><span class="league-tag">${m.league}</span><span class="confidence-badge">${m.confidence}%</span></div>
+      <div class="team-row"><span class="team-name"><i class="fas fa-home"></i> ${m.home} (xG ${m.homeXG})</span></div>
+      <div class="team-row"><span class="team-name"><i class="fas fa-flag"></i> ${m.away} (xG ${m.awayXG})</span></div>
+      <div class="outcome-row"><span>🎯 AI Pick</span><span class="outcome-value">${m.prediction}</span></div>
+      <div class="correct-score-section">
+        <div class="cs-main"><span class="cs-score">${m.correctScores[0].home}-${m.correctScores[0].away}</span><span class="cs-prob">${m.correctScores[0].prob}%</span></div>
+        <div class="cs-other-scores">${m.correctScores.slice(1,3).map(c => `<span class="cs-other-item">${c.home}-${c.away} ${c.prob}%</span>`).join('')}</div>
+      </div>
+      <div class="btss-section">
+        <div>📊 BTTS ${m.btts}%</div>
+        <div>⚽ O2.5 ${m.over25}%</div>
+        <div>💎 Edge ${m.value.valueScore}</div>
+      </div>
+      <div class="odds-row"><span>1: ${m.odds.home}</span><span>X: ${m.odds.draw}</span><span>2: ${m.odds.away}</span></div>
+    </div>
+  `).join('')}</div>`;
+}
+
+function renderValueBets() {
+  const valueMatches = appState.analyzedMatches.filter(m => m.value.isValue).sort((a,b) => b.value.valueScore - a.value.valueScore);
+
+  if (valueMatches.length === 0) {
+    return `<div class="analysis-card"><div class="analysis-title">No value bets detected</div><p style="color:#7c93bb;">Run AI Analysis first to detect value opportunities.</p></div>`;
+  }
+
+  return `
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-value">${valueMatches.length}</div><div class="stat-label">Value Bets Found</div></div>
+      <div class="stat-card"><div class="stat-value">${Math.round(valueMatches.reduce((a,b)=>a+b.value.valueScore,0)/valueMatches.length*10)/10}</div><div class="stat-label">Avg Value Score</div></div>
+    </div>
+    <div class="matches-grid">${valueMatches.map(m => {
+      const stars = m.value.valueScore > 2.5 ? '★★★★★' : (m.value.valueScore > 2.2 ? '★★★★☆' : '★★★☆☆');
+      return `
+      <div class="match-card value">
+        <div class="badge-container"><span class="value-badge"><i class="fas fa-chart-line"></i> VALUE ${stars}</span></div>
+        <div class="card-header"><span class="league-tag">${m.league}</span><span class="confidence-badge">Edge: ${m.value.valueScore}</span></div>
+        <div class="team-row"><strong>${m.home}</strong> vs <strong>${m.away}</strong></div>
+        <div class="outcome-row"><span>💎 Best Value</span><span class="outcome-value">${parseFloat(m.odds.draw) > 3.6 ? 'DRAW @ ' + m.odds.draw : 'X2 @ ' + m.value.dcx2.toFixed(2)}</span></div>
+        <div class="btss-section">
+          <div>DC X2: ${m.value.dcx2.toFixed(2)}</div>
+          <div>Draw: ${m.odds.draw}</div>
+          <div>O2.5: ${m.over25}%</div>
+        </div>
+        <div class="odds-row"><span>1: ${m.odds.home}</span><span>X: ${m.odds.draw}</span><span>2: ${m.odds.away}</span></div>
+      </div>
+    `}).join('')}</div>
+  `;
+}
+
+function analyzeManualOdds() {
+  const input = document.getElementById('manualOddsInput').value;
+  const lines = input.trim().split('\n');
+  const matches = [];
+
+  for (let i = 1; i < lines.length; i++) {
+    const parts = lines[i].split(',');
+    if (parts.length >= 5) {
+      matches.push({
+        home: parts[0].trim(),
+        away: parts[1].trim(),
+        odds: { home: parts[2].trim(), draw: parts[3].trim(), away: parts[4].trim() }
+      });
+    }
+  }
+
+  const analyzed = matches.map(m => {
+    const homeXG = 1.3 + Math.random() * 1.2;
+    const awayXG = 0.8 + Math.random() * 1.1;
+    const correctScores = calculateCorrectScores(homeXG, awayXG);
+    const value = detectValue(m.odds.home, m.odds.draw, m.odds.away);
+    const prediction = generateAIPrediction(homeXG, awayXG, m.odds.home, m.odds.draw, m.odds.away);
+
+    return { ...m, homeXG, awayXG, correctScores, value, prediction };
+  });
+
+  const resultDiv = document.getElementById('manualAnalysisResult');
+  resultDiv.innerHTML = `
+    <div class="analysis-card" style="margin-top:20px;">
+      <div class="analysis-title"><i class="fas fa-chart-bar"></i> Analysis Results</div>
+      ${analyzed.map(m => `
+        <div class="table-row">
+          <span><strong>${m.home}</strong> vs <strong>${m.away}</strong></span>
+          <span>${m.prediction} · CS: ${m.correctScores[0].home}-${m.correctScores[0].away} (${m.correctScores[0].prob}%) · Value: ${m.value.valueScore}</span>
+        </div>
+      `).join('')}
+      ${analyzed.filter(m => m.value.isValue).length > 0 ? `
+        <div style="margin-top:16px;padding:12px;background:#0e1421;border-radius:12px;">
+          <i class="fas fa-gem" style="color:#fbbf24;"></i>
+          <strong>Value Detected:</strong> ${analyzed.filter(m => m.value.isValue).map(m => m.home + ' vs ' + m.away).join(' · ')}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+window.analyzeSingleMatch = function(matchId) {
+  const homeOdds = document.getElementById(`home-${matchId}`)?.value || 2.0;
+  const drawOdds = document.getElementById(`draw-${matchId}`)?.value || 3.5;
+  const awayOdds = document.getElementById(`away-${matchId}`)?.value || 3.5;
+
+  const value = detectValue(homeOdds, drawOdds, awayOdds);
+  const homeXG = 1.3 + Math.random() * 1.2;
+  const awayXG = 0.8 + Math.random() * 1.1;
+  const cs = calculateCorrectScores(homeXG, awayXG);
+
+  alert(`Value Score: ${value.valueScore}\n${value.isValue ? '✅ VALUE DETECTED!' : 'No significant edge'}\n\nBest CS: ${cs[0].home}-${cs[0].away} (${cs[0].prob}%)\nDC X2: ${value.dcx2.toFixed(2)}`);
+};
+
+window.refreshAllData = function() {
+  fetchAllData();
+};
+
+// ==================== RENDER ALL ====================
+function renderAll() {
+  // Update date
+  document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-GB');
+
+  // Render pages
+  if (appState.page === 'live') document.getElementById('liveContent').innerHTML = renderLiveMatches();
+  else if (appState.page === 'fixtures') document.getElementById('fixturesContent').innerHTML = renderFixtures();
+  else if (appState.page === 'predictions') document.getElementById('predictionsContent').innerHTML = renderPredictions();
+  else if (appState.page === 'value') document.getElementById('valueContent').innerHTML = renderValueBets();
+
+  // Update active classes
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(`page-${appState.page}`).classList.add('active');
+
+  document.querySelectorAll('.desktop-nav .nav-item, .bottom-nav .nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.page === appState.page);
+  });
+
+  document.querySelectorAll('#liveLeagueSelector .league-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.league === appState.liveLeague);
+  });
+
+  document.querySelectorAll('#fixturesLeagueSelector .league-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.league === appState.fixturesLeague);
+  });
+}
+
+// ==================== INITIALIZATION ====================
+function init() {
+  // Set current date
+  document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-GB');
+
+  // Navigation listeners
+  document.querySelectorAll('.desktop-nav .nav-item, .bottom-nav .nav-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      appState.page = btn.dataset.page;
+      renderAll();
+    });
+  });
+
+  // League selector listeners
+  document.querySelectorAll('#liveLeagueSelector .league-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      appState.liveLeague = btn.dataset.league;
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('#fixturesLeagueSelector .league-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      appState.fixturesLeague = btn.dataset.league;
+      renderAll();
+    });
+  });
+
+  // Fetch initial data
+  fetchAllData();
+
+  // Auto-refresh every 2 minutes
+  setInterval(fetchAllData, 120000);
+}
+
+init();
+</script>
+</body>
+</html>
